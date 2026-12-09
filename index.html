@@ -677,11 +677,14 @@ function initGL(){
     if(wordNow !== wordNext){ wordFade -= dt*5; if(wordFade <= 0){ wordNow = wordNext; drawWord(wordNow, '#ffffff'); } }
     else wordFade = Math.min(1, wordFade + dt*3.5);
     { const e = smooth(0, 1, clamp(wordFade,0,1));
-      const wMul = region === 'licuado' ? 0.0001 : (deskW && region !== 'inicio') ? 0.6 : 1;
+      const wMul = region === 'licuado' ? 0.0001 : (deskW && region !== 'inicio') ? 0.72 : 1;
       wordMul += (wMul - wordMul)*Math.min(1, dt*4);
       const ws = wordScale*wordMul; word.scale.set(Math.max(0.0001, ws), Math.max(0.0001, ws*e), 1);
       word.position.y = (region === 'inicio' ? 0.8 : 0.6) - (1-e)*0.6; word.position.x = glassG.position.x; }
-    wordCol.copy(bgU.uTop.value).lerp(new THREE.Color(0xffffff), 0.55); wordMat.color.copy(wordCol);
+    // contraste automático: palabra blanca sobre fondos oscuros, oscura (del tono del fondo) sobre fondos claros
+    { const c = tgt.top, lum = 0.2126*c.r + 0.7152*c.g + 0.0722*c.b;
+      if(lum > 0.33) wordCol.copy(tgt.bot).multiplyScalar(0.82); else wordCol.setRGB(1, 1, 1);
+      wordMat.color.lerp(wordCol, Math.min(1, dt*5)); }
     // colores con transición suave
     const k = Math.min(1, dt*4.5);
     liqU.uA.value.lerp(tgt.liqA, k); liqU.uB.value.lerp(tgt.liqB, k); bgU.uTop.value.lerp(tgt.top, k); bgU.uBot.value.lerp(tgt.bot, k); podiumMat.color.lerp(tgt.pod, k);
