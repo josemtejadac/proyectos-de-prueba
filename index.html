@@ -120,7 +120,7 @@ footer p{margin:0;color:#d8c4bd;font-size:14px}
 <div class="tags" id="tags"></div>
 
 <main>
-  <section class="ch" id="inicio" style="height:170vh">
+  <section class="ch" id="inicio" style="height:140vh">
     <div class="stick hero" data-fade="0,0,.55,.9">
       <div class="col">
         <h1>Batidos de fruta entera, licuados frente a ti.</h1>
@@ -130,7 +130,7 @@ footer p{margin:0;color:#d8c4bd;font-size:14px}
     </div>
   </section>
 
-  <section class="ch" id="sabores" style="height:560vh">
+  <section class="ch" id="sabores" style="height:430vh">
     <div class="stick" data-fade=".0,.03,.97,1">
       <div class="col">
         <p class="counter" id="fCount">Sabor 1 de 5</p>
@@ -143,7 +143,7 @@ footer p{margin:0;color:#d8c4bd;font-size:14px}
     </div>
   </section>
 
-  <section class="ch" id="ingredientes" style="height:230vh">
+  <section class="ch" id="ingredientes" style="height:190vh">
     <div class="stick" data-fade=".08,.22,.85,1">
       <div class="col">
         <h2>Lo que ves es lo que lleva.</h2>
@@ -153,7 +153,7 @@ footer p{margin:0;color:#d8c4bd;font-size:14px}
     </div>
   </section>
 
-  <section class="ch" id="licuado" style="height:230vh">
+  <section class="ch" id="licuado" style="height:190vh">
     <div class="stick center low" data-fade=".05,.18,.85,1">
       <h2>Cuarenta segundos de licuadora.</h2>
       <p class="lede">Lo justo para que quede cremoso sin calentar la fruta. Si lo prefieres con trozos, avísanos.</p>
@@ -194,10 +194,6 @@ footer p{margin:0;color:#d8c4bd;font-size:14px}
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 /* ================= datos ================= */
 const FLAVORS = [
@@ -307,7 +303,7 @@ updateBuilder();
 
 /* ================= scroll ================= */
 let lenis = null;
-if(!reduce && window.Lenis){ try{ lenis = new Lenis({ lerp:0.09, wheelMultiplier:0.9 }); }catch(e){ lenis = null; } }
+if(!reduce && window.Lenis){ try{ lenis = new Lenis({ lerp:0.16, wheelMultiplier:1.1 }); }catch(e){ lenis = null; } }
 const secIds = ['inicio','sabores','ingredientes','licuado','arma'];
 const secs = {};
 function measure(){ secIds.forEach(id=>{ const el = $(id); secs[id] = { top: el.offsetTop, h: el.offsetHeight }; }); }
@@ -343,11 +339,13 @@ function initGL(){
   const canvas = $('gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias:true, powerPreference:'high-performance' });
   const small = innerWidth < 700 || matchMedia('(pointer: coarse)').matches;
-  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.25 : 1.6));
+  const maxDpr = Math.min(devicePixelRatio, small ? 1.1 : 1.25, Math.sqrt(2.4e6/(innerWidth*innerHeight)));
+  let dpr = maxDpr; renderer.setPixelRatio(dpr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.autoUpdate = false;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(28, 1, 0.1, 100);
   scene.add(camera);
@@ -400,7 +398,7 @@ function initGL(){
 
   /* ---------- luces ---------- */
   const key = new THREE.DirectionalLight(0xffffff, 2.6); key.position.set(3.5, 7, 5); key.castShadow = true;
-  key.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+  key.shadow.mapSize.set(1024, 1024);
   Object.assign(key.shadow.camera, { left:-4, right:4, top:4, bottom:-4, near:1, far:20 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.02;
   scene.add(key);
   const rim = new THREE.PointLight(0xffffff, 18, 12, 2); rim.position.set(-3.2, 2.5, -2.5); scene.add(rim);
@@ -495,7 +493,7 @@ function initGL(){
       o.position.set(Math.cos(a)*r*0.17, y*0.21, Math.sin(a)*r*0.17); o.scale.setScalar(0.052); o.updateMatrix(); im.setMatrixAt(k, o.matrix);
       im.setColorAt(k, col.setHSL(0.955 + R()*0.02, 0.75, 0.38 + R()*0.08)); k++; }
     im.count = k; im.castShadow = true; return im; })();
-  function makeFruit(type){ const p = proto[type]; return p.clone(); }
+  function makeFruit(type){ const c = proto[type].clone(); c.traverse(o=>{ o.castShadow = false; }); return c; }
 
   /* ---------- vaso, batido, crema, bombilla ---------- */
   const glassG = new THREE.Group(); scene.add(glassG);
@@ -512,7 +510,7 @@ function initGL(){
     float vnoise(vec3 x){ vec3 i = floor(x); vec3 f = fract(x); f = f*f*(3.0-2.0*f);
       return mix(mix(mix(hash3(i),hash3(i+vec3(1.0,0.0,0.0)),f.x), mix(hash3(i+vec3(0.0,1.0,0.0)),hash3(i+vec3(1.0,1.0,0.0)),f.x),f.y),
                  mix(mix(hash3(i+vec3(0.0,0.0,1.0)),hash3(i+vec3(1.0,0.0,1.0)),f.x), mix(hash3(i+vec3(0.0,1.0,1.0)),hash3(i+vec3(1.0,1.0,1.0)),f.x),f.y), f.z); }
-    float fbm(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<4;i++){ s += a*vnoise(p); p *= 2.03; a *= 0.5; } return s; }`;
+    float fbm(vec3 p){ float a = 0.5, s = 0.0; for(int i=0;i<3;i++){ s += a*vnoise(p); p *= 2.03; a *= 0.5; } return s; }`;
   function liquidMaterial(isTop){
     const m = new THREE.MeshPhysicalMaterial({ color:0xffffff, roughness:0.42, clearcoat:0.22, clearcoatRoughness:0.3 });
     m.customProgramCacheKey = () => isTop ? 'pulpa-liquid-top' : 'pulpa-liquid-wall';
@@ -571,7 +569,7 @@ function initGL(){
   const straw = new THREE.Mesh(new THREE.TubeGeometry(strawCurve, 90, 0.07, 20, false), strawMat); straw.castShadow = true; creamG.add(straw);
 
   // gotas de condensación sobre el vidrio
-  const DROPS = small ? 110 : 280;
+  const DROPS = small ? 80 : 160;
   const drops = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 12, 8), new THREE.MeshPhysicalMaterial({ color:0xffffff, transmission:1, roughness:0.02, ior:1.33, thickness:0.05, clearcoat:1 }), DROPS);
   { const o = new THREE.Object3D();
     for(let i=0;i<DROPS;i++){ const y = -1.45 + Math.pow(R(), 0.8)*2.4, a = R()*TAU, r = rOut(y) + 0.008, s = 0.01 + Math.pow(R(), 3)*0.035;
@@ -586,7 +584,7 @@ function initGL(){
   /* ---------- frutas que orbitan ---------- */
   const orbitG = new THREE.Group(); scene.add(orbitG);
   let orbit = [];
-  const COUNT = small ? 7 : 10;
+  const COUNT = small ? 6 : 9;
   function setFruits(list){
     orbit.forEach(it=>{ it.leaving = true; });
     for(let i=0;i<COUNT;i++){
@@ -632,19 +630,12 @@ function initGL(){
   }
 
   /* ---------- posprocesado ---------- */
-  let composer = null, bloom = null;
-  if(!small){
-    composer = new EffectComposer(renderer);
-    composer.addPass(new RenderPass(scene, camera));
-    bloom = new UnrealBloomPass(new THREE.Vector2(256,256), 0.18, 0.5, 0.92); composer.addPass(bloom);
-    composer.addPass(new OutputPass());
-  }
 
   /* ---------- tamaño ---------- */
   let W = 1, H = 1;
   function resize(){
     W = innerWidth; H = innerHeight;
-    renderer.setSize(W, H, false); if(composer) composer.setSize(W, H);
+    renderer.setSize(W, H, false);
     camera.aspect = W/H;
     const d = 30, vh = 2*d*Math.tan(THREE.MathUtils.degToRad(camera.fov/2));
     bg.scale.set(vh*camera.aspect*1.6, vh*1.6, 1);
@@ -659,10 +650,16 @@ function initGL(){
   const view = { x:0, y:0 }, camT = new THREE.Vector3(0, 0.45, 11), lookT = new THREE.Vector3(0, 0.1, 0), camP = new THREE.Vector3(0,0.45,11), lookP = new THREE.Vector3(0,0.1,0);
   const mouse = { x:0, y:0, sx:0, sy:0 };
   addEventListener('pointermove', e=>{ mouse.x = e.clientX/innerWidth - 0.5; mouse.y = e.clientY/innerHeight - 0.5; });
-  let time = 0, last = performance.now(), swirl = 0, blendBurst = false, firstFrame = true, wordMul = 1;
+  let time = 0, last = performance.now(), swirl = 0, blendBurst = false, firstFrame = true, wordMul = 1, ft = 16, frames = 0;
   const tmpV = new THREE.Vector3(), tagPos = new THREE.Vector3(), intoV = new THREE.Vector3(), wordCol = new THREE.Color();
   function frame(now){
-    const dt = Math.min(0.05, (now - last)/1000); last = now; time += dt;
+    const raw = now - last; const dt = Math.min(0.05, raw/1000); last = now; time += dt;
+    // si el equipo no alcanza ~50 cuadros por segundo, baja la resolución; si sobra, la sube
+    ft = ft*0.9 + Math.min(100, raw)*0.1; frames++;
+    if(frames > 40 && frames % 20 === 0){
+      if(ft > 21 && dpr > 0.6){ dpr = Math.max(0.6, dpr - 0.12); renderer.setPixelRatio(dpr); }
+      else if(ft < 14 && dpr < maxDpr){ dpr = Math.min(maxDpr, dpr + 0.06); renderer.setPixelRatio(dpr); }
+    }
     if(lenis) lenis.raf(now);
     const pH = local('inicio'), pS = local('sabores'), pI = local('ingredientes'), pB = local('licuado');
     const y = scrollY;
@@ -686,7 +683,7 @@ function initGL(){
       word.position.y = (region === 'inicio' ? 0.8 : 0.6) - (1-e)*0.6; word.position.x = glassG.position.x; }
     wordCol.copy(bgU.uTop.value).lerp(new THREE.Color(0xffffff), 0.55); wordMat.color.copy(wordCol);
     // colores con transición suave
-    const k = Math.min(1, dt*3.2);
+    const k = Math.min(1, dt*4.5);
     liqU.uA.value.lerp(tgt.liqA, k); liqU.uB.value.lerp(tgt.liqB, k); bgU.uTop.value.lerp(tgt.top, k); bgU.uBot.value.lerp(tgt.bot, k); podiumMat.color.lerp(tgt.pod, k);
     rim.color.copy(bgU.uTop.value).lerp(new THREE.Color(0xffffff), 0.4);
     // encuadre por sección
@@ -699,10 +696,10 @@ function initGL(){
     if(region === 'ingredientes'){ if(desk) gx = -1.35*ingA; else vy = H*0.2; }
     const blend = region === 'licuado' ? smooth(0.05, 0.3, pB) : 0;
     if(region === 'licuado'){ camT.set(0, 0.45 + blend*6.4, dist - blend*5.4); lookT.set(0, 0.1 + blend*1.0, 0); vy = desk ? -H*0.06 : -H*0.02; }
-    view.x += (vx - view.x)*Math.min(1, dt*3); view.y += (vy - view.y)*Math.min(1, dt*3);
+    view.x += (vx - view.x)*Math.min(1, dt*4.5); view.y += (vy - view.y)*Math.min(1, dt*4.5);
     camera.setViewOffset(W, H, view.x, view.y, W, H);
     mouse.sx += (mouse.x - mouse.sx)*Math.min(1, dt*2); mouse.sy += (mouse.y - mouse.sy)*Math.min(1, dt*2);
-    camP.lerp(camT, Math.min(1, dt*2.5)); lookP.lerp(lookT, Math.min(1, dt*2.5));
+    camP.lerp(camT, Math.min(1, dt*4)); lookP.lerp(lookT, Math.min(1, dt*4));
     camera.position.set(camP.x + mouse.sx*0.8, camP.y - mouse.sy*0.5, camP.z);
     camera.lookAt(lookP);
     glassG.position.x += (gx - glassG.position.x)*Math.min(1, dt*3);
@@ -763,7 +760,9 @@ function initGL(){
       so.position.copy(d.p); so.scale.setScalar(d.life > 0 ? d.s*Math.min(1, d.life*3) : 0.0001); so.updateMatrix(); splash.setMatrixAt(i, so.matrix);
     });
     splash.instanceMatrix.needsUpdate = true; splash.visible = alive;
-    if(composer) composer.render(); else renderer.render(scene, camera);
+    const moving = Math.abs(gx - glassG.position.x) > 0.002 || region === 'licuado';
+    if(frames % 4 === 0 || moving || firstFrame) renderer.shadowMap.needsUpdate = true;
+    renderer.render(scene, camera);
     if(firstFrame){ firstFrame = false; $('loader').classList.add('gone'); }
     requestAnimationFrame(frame);
   }
